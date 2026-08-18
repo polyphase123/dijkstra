@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EHS Earthquake Evacuation Pathfinder</title>
+    <title>EHS Classroom-Level Evacuation Pathfinder</title>
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="manifest" href="manifest.json">
@@ -14,9 +14,9 @@
             <div class="logo-area">
                 <span class="badge red-pulse">Magnitude 7.2 Contingency Plan</span>
                 <span class="badge offline-badge">PWA Offline Enabled</span>
-                <h1>EHS Earthquake Evacuation Pathfinder</h1>
+                <h1>EHS Classroom-Level Evacuation Pathfinder</h1>
             </div>
-            <p class="subtitle">10-Point Advanced Evacuation Simulation, Crowd Density & Bottleneck Solver</p>
+            <p class="subtitle">Extensive 105-Classroom Routing, Density & Staircase Bottleneck Simulator</p>
         </div>
     </header>
 
@@ -24,10 +24,11 @@
         <!-- Configuration & Controls Panel -->
         <section class="panel controls-panel">
             <div class="panel-header-inline">
-                <h2>1. Routing & Simulation Setup</h2>
+                <h2>1. Evacuation Setup</h2>
                 <div class="top-row-buttons">
-                    <button class="btn btn-sm btn-secondary" onclick="simulateQRCode()">📷 Simulate QR Code Scan (Mock GPS)</button>
+                    <button class="btn btn-sm btn-secondary" onclick="simulateQRCode()">📷 Simulate QR Scan (Mock Room)</button>
                     <button class="btn btn-sm btn-secondary" id="btn-speak">🔊 Voice Off</button>
+                    <button class="btn btn-sm btn-danger" onclick="resetSimulator()">🔄 Reset Simulator</button>
                     <button class="btn btn-sm btn-secondary" onclick="toggleHelpModal()">Show Help Guide</button>
                 </div>
             </div>
@@ -42,30 +43,19 @@
                 </div>
                 
                 <div class="control-group">
-                    <label for="src-select">Source Location (Starting Point):</label>
+                    <label for="src-select">Select Starting Room (Source Vertex):</label>
                     <select id="src-select"></select>
                 </div>
 
                 <div class="control-group">
-                    <label for="dst-select">Evacuation Destination:</label>
+                    <label for="dst-select">Select Evacuation Target:</label>
                     <select id="dst-select">
                         <option value="CLOSEST">👉 Closest Exit Gate (Main or Back)</option>
                     </select>
                 </div>
 
                 <div class="control-group">
-                    <label for="floor-select">Starting Floor (Suggestion 5 - vertical layers):</label>
-                    <select id="floor-select">
-                        <option value="1">1st Floor (Ground Level)</option>
-                        <option value="2">2nd Floor (+2 Cost Staircase climb)</option>
-                        <option value="3">3rd Floor (+4 Cost Staircase climb)</option>
-                        <option value="4">4th Floor (+6 Cost Staircase climb)</option>
-                        <option value="5">5th Floor (+8 Cost Staircase climb)</option>
-                    </select>
-                </div>
-
-                <div class="control-group">
-                    <label for="hazard-preset">Active Hazard Preset (Suggestion 7):</label>
+                    <label for="hazard-preset">Active Hazard Preset:</label>
                     <select id="hazard-preset">
                         <option value="NONE">None (Clear Weather Conditions)</option>
                         <option value="EARTHQUAKE">Earthquake (Damage risk on older structures: VPE I)</option>
@@ -74,7 +64,7 @@
                 </div>
 
                 <div class="control-group">
-                    <label for="crowd-range">Crowd Size (Suggestion 3 - Density Bottleneck):</label>
+                    <label for="crowd-range">Crowd Size (Density Bottleneck):</label>
                     <div class="slider-container">
                         <input type="range" id="crowd-range" min="1" max="100" value="10">
                         <span id="crowd-val">Low (10%)</span>
@@ -84,8 +74,8 @@
                 <div class="control-group">
                     <label for="speed-range">Simulation Speed:</label>
                     <div class="slider-container">
-                        <input type="range" id="speed-range" min="200" max="2000" step="100" value="1000">
-                        <span id="speed-val">1.0s</span>
+                        <input type="range" id="speed-range" min="100" max="2000" step="50" value="100">
+                        <span id="speed-val">0.1s</span>
                     </div>
                 </div>
             </div>
@@ -101,27 +91,48 @@
 
         <!-- Main Workspace: Visualizer and Dijkstra Table -->
         <div class="workspace-grid">
-            <!-- Visualizer Card -->
-            <section class="card graph-card">
-                <div class="card-header">
-                    <h3>Interactive Campus Graph Map</h3>
-                    <div class="legend">
-                        <span class="legend-item"><span class="dot source-dot"></span>Start</span>
-                        <span class="legend-item"><span class="dot target-dot"></span>Target</span>
-                        <span class="legend-item"><span class="dot active-dot"></span>Relaxed</span>
-                        <span class="legend-item"><span class="dot blocked-dot"></span>Blocked</span>
+            <!-- Left side: Interactive Map Cards -->
+            <div class="maps-column">
+                <!-- Floor Plan Map Card -->
+                <section class="card graph-card" style="margin-bottom: 1.5rem;">
+                    <div class="card-header">
+                        <h3 id="floor-card-title">Interactive Building Multi-Floor Escape Plan</h3>
+                        <div class="legend">
+                            <span class="legend-item"><span class="dot source-dot"></span>Active Room</span>
+                            <span class="legend-item"><span class="dot target-dot"></span>Stairs</span>
+                            <span class="legend-item"><span class="dot active-dot"></span>Corridor</span>
+                        </div>
                     </div>
-                </div>
-                <div class="graph-wrapper">
-                    <svg id="campus-svg" viewBox="0 0 600 500" width="100%" height="100%">
-                        <g id="edges-group"></g>
-                        <g id="nodes-group"></g>
-                    </svg>
-                </div>
-                <div class="graph-instructions">
-                    <p>💡 <strong>Interactivity:</strong> Tap nodes to set Start/Target. Click paths to toggle blockages. Shift-click node to mark structural damage.</p>
-                </div>
-            </section>
+                    <div class="graph-wrapper" style="min-height: 400px; padding: 0;">
+                        <!-- SVG view box adjusted to show entire stacked floors -->
+                        <svg id="floor-svg" viewBox="0 0 600 500" width="100%" height="100%">
+                            <g id="floor-edges-group"></g>
+                            <g id="floor-nodes-group"></g>
+                        </svg>
+                    </div>
+                </section>
+
+                <!-- Campus Grounds Map Card -->
+                <section class="card graph-card">
+                    <div class="card-header">
+                        <h3>Interactive Campus Outdoor Map</h3>
+                        <div class="legend">
+                            <span class="legend-item"><span class="dot source-dot"></span>Start Exit</span>
+                            <span class="legend-item"><span class="dot target-dot"></span>Exit Gate</span>
+                            <span class="legend-item"><span class="dot active-dot"></span>Muster Pt</span>
+                        </div>
+                    </div>
+                    <div class="graph-wrapper" style="min-height: 300px;">
+                        <svg id="campus-svg" viewBox="0 0 600 500" width="100%" height="100%">
+                            <g id="edges-group"></g>
+                            <g id="nodes-group"></g>
+                        </svg>
+                    </div>
+                    <div class="graph-instructions">
+                        <p>💡 <strong>Room-level Routing:</strong> Tapping a room automatically tracks the route down the staircase to the campus grounds exit and finally to the muster point.</p>
+                    </div>
+                </section>
+            </div>
 
             <!-- Dijkstra Table Card -->
             <section class="card table-card">
@@ -137,14 +148,14 @@
 
                 <!-- Explanation Banner -->
                 <div class="explanation-banner" id="step-explanation">
-                    Initializing solver engine. Select start node to begin.
+                    Initializing solver engine. Select a starting room to begin.
                 </div>
 
                 <div class="table-wrapper">
                     <table class="dijkstra-table">
                         <thead>
                             <tr>
-                                <th>Node</th>
+                                <th>Node (Room/Point)</th>
                                 <th>Tentative Cost (f = g + h)</th>
                                 <th>Previous Node</th>
                             </tr>
@@ -172,7 +183,7 @@
 
         <!-- Analytics and Configuration Import/Export -->
         <div class="workspace-grid">
-            <!-- Analytics Panel (Suggestion 10) -->
+            <!-- Analytics Panel -->
             <section class="panel analytics-panel">
                 <div class="panel-header-inline">
                     <h3>DRRM Evacuation Analytics Report</h3>
@@ -256,18 +267,13 @@
                 <button class="btn-close" onclick="toggleHelpModal()">&times;</button>
             </div>
             <div class="modal-body">
-                <h4>Understanding the 10 Implemented Improvements:</h4>
+                <h4>Understanding the Room-Level Evacuation Pathfinder:</h4>
                 <ol>
-                    <li><strong>Dynamic Mid-Route Blocking</strong>: Toggle blockages on-the-fly during active simulation runs.</li>
-                    <li><strong>A* Heuristic Search</strong>: Compare Dijkstra with A* Search which uses coordinate distances as heuristics.</li>
-                    <li><strong>Crowd Density Bottlenecks</strong>: Increase evacuee counts to apply hazard penalties near high-capacity hubs.</li>
-                    <li><strong>PWA Service Cache</strong>: Instantly cache app shells for 100% offline functionality.</li>
-                    <li><strong>Staircase climb simulation</strong>: Selecting higher floors automatically appends vertical travel weights.</li>
-                    <li><strong>Mock QR GPS initializer</strong>: Randomly mock starting locations.</li>
-                    <li><strong>Active Hazard Presets</strong>: Earthquake structural risks or corridor fires dynamically adjust parameters.</li>
-                    <li><strong>JSON Export/Import</strong>: Download your campus configs or load custom campus profiles.</li>
-                    <li><strong>Voice Guided Audio Alerts</strong>: Text-to-speech routing announcements.</li>
-                    <li><strong>Analytics & Drill Printing</strong>: Inspect active congestion counts and print full safety drill logs.</li>
+                    <li><strong>105 Individual Classroom Vertices</strong>: The graph now fully maps all classrooms (e.g. Room 304, Room 112) in EHS.</li>
+                    <li><strong>Whole-Building Multi-Floor Layout</strong>: See all floors of the selected building stacked vertically with hallways and stairwells.</li>
+                    <li><strong>Interactive Control Stepper</strong>: Manual controls with default 0.1-second autoplay speed.</li>
+                    <li><strong>Reset Configuration Button</strong>: Instantly reverts simulator back to clear weather settings.</li>
+                    <li><strong>Active Hazard Presets & blockages</strong>: Modify routes dynamically by triggering earthquake structures and fire blockages.</li>
                 </ol>
             </div>
         </div>
