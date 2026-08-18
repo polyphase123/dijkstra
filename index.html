@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EHS Earthquake Contingency Plan Pathfinder</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-container">
+            <div class="logo-area">
+                <span class="badge red-pulse">Magnitude 7.2 Contingency</span>
+                <h1>EHS Earthquake Evacuation Pathfinder</h1>
+            </div>
+            <p class="subtitle">10-Point Advanced Dijkstra Simulation & Campus Evacuation Router</p>
+        </div>
+    </header>
+
+    <main class="app-container">
+        <!-- Configuration & Controls Panel -->
+        <section class="panel controls-panel">
+            <div class="panel-header-inline">
+                <h2>1. Simulation Configurations</h2>
+                <button class="btn btn-sm btn-secondary" onclick="toggleHelpModal()">Show Help Guide</button>
+            </div>
+            
+            <div class="control-row">
+                <div class="control-group">
+                    <label for="src-select">Source Location (Evacuating Building):</label>
+                    <select id="src-select"></select>
+                </div>
+                <div class="control-group">
+                    <label for="dst-select">Evacuation Target:</label>
+                    <select id="dst-select">
+                        <option value="CLOSEST">👉 Closest Exit Gate (Main or Back)</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label for="speed-range">Simulation Speed:</label>
+                    <div class="slider-container">
+                        <input type="range" id="speed-range" min="200" max="2000" step="100" value="1000">
+                        <span id="speed-val">1.0s</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="scenario-buttons">
+                <button class="btn btn-secondary" onclick="presetScenario('evac-court')">Evacuate to Court</button>
+                <button class="btn btn-secondary" onclick="presetScenario('evac-ground')">Evacuate to Open Ground</button>
+                <button class="btn btn-secondary" onclick="presetScenario('blockage-main')">Simulate Main Gate Blocked</button>
+                <button class="btn btn-secondary" onclick="presetScenario('heavy-congestion')">Simulate Heavy Corridor Congestion</button>
+                <button class="btn btn-outline-danger" onclick="clearBlockages()">Clear All Blockages & Weights</button>
+            </div>
+        </section>
+
+        <!-- Main Workspace: Visualizer and Dijkstra Table -->
+        <div class="workspace-grid">
+            <!-- Visualizer Card -->
+            <section class="card graph-card">
+                <div class="card-header">
+                    <h3>Interactive Campus Graph Map</h3>
+                    <div class="legend">
+                        <span class="legend-item"><span class="dot source-dot"></span>Start</span>
+                        <span class="legend-item"><span class="dot target-dot"></span>Target</span>
+                        <span class="legend-item"><span class="dot active-dot"></span>Relaxed</span>
+                        <span class="legend-item"><span class="dot blocked-dot"></span>Blocked</span>
+                    </div>
+                </div>
+                <div class="graph-wrapper">
+                    <svg id="campus-svg" viewBox="0 0 600 500" width="100%" height="100%">
+                        <g id="edges-group"></g>
+                        <g id="nodes-group"></g>
+                    </svg>
+                </div>
+                <div class="graph-instructions">
+                    <p>💡 <strong>Interactivity:</strong> Tap nodes to set Start/Target. Click paths to increase weight (adds congestion) or toggle blocked states.</p>
+                </div>
+            </section>
+
+            <!-- Dijkstra Table Card -->
+            <section class="card table-card">
+                <div class="card-header">
+                    <h3>Dijkstra Solver Engine</h3>
+                    <div class="solver-controls">
+                        <button id="btn-prev" class="btn btn-sm btn-icon" disabled>◀</button>
+                        <span id="step-label">Step 0 / 0</span>
+                        <button id="btn-next" class="btn btn-sm btn-icon" disabled>▶</button>
+                        <button id="btn-play" class="btn btn-sm btn-primary">Play</button>
+                    </div>
+                </div>
+
+                <!-- Explanation Banner -->
+                <div class="explanation-banner" id="step-explanation">
+                    Initializing Dijkstra algorithm. Select starting node.
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="dijkstra-table">
+                        <thead>
+                            <tr>
+                                <th>Node</th>
+                                <th>Tentative Cost</th>
+                                <th>Previous Node</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dijkstra-tbody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Priority Queue Visualization -->
+                <div class="queue-container">
+                    <h4>Min-Priority Queue Status (Unvisited Nodes)</h4>
+                    <div id="queue-state" class="queue-badge-container">
+                        <!-- Badges populate here -->
+                    </div>
+                </div>
+
+                <div class="path-details">
+                    <p><strong>Computed Safe Route:</strong> <span id="path-result" class="path-highlight">-</span></p>
+                    <p><strong>Total Cumulative Cost (Hazard Weight):</strong> <span id="cost-result">-</span></p>
+                </div>
+            </section>
+        </div>
+
+        <!-- Path History and Interactive Custom Edges Weight Editor -->
+        <div class="additional-controls-grid">
+            <section class="panel editor-panel">
+                <h3>Edge Weight / Congestion Editor</h3>
+                <p class="subtitle">Select an edge below to dynamically adjust its hazard traversal cost:</p>
+                <div class="editor-row">
+                    <select id="edge-editor-select"></select>
+                    <div class="slider-container flex-grow">
+                        <input type="range" id="edge-weight-slider" min="1" max="20" value="1">
+                        <span id="edge-weight-val">1</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel log-panel">
+                <h3>Route Performance Log</h3>
+                <div class="log-wrapper" id="history-log">
+                    <div class="empty-log">No routes saved yet. Run simulation to log.</div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Campus Contingency Plan Information -->
+        <section class="panel info-panel">
+            <h2>Eusebio High School Baseline Data (CY 2023)</h2>
+            <div class="info-grid">
+                <div class="info-card">
+                    <h4>VPE Buildings Capacity</h4>
+                    <p>EHS features VPE I to V (constructed between 1993-2004) acting as core academic rooms. Class sizes range from 13 to 35 rooms with need for minor repairs.</p>
+                </div>
+                <div class="info-card">
+                    <h4>Primary Evacuation Area</h4>
+                    <p><strong>Open Ground (Node I):</strong> Main safe muster point. Connects directly to Main Gate (Raymundo Ave) and Back Gate (F. Andres St).</p>
+                </div>
+                <div class="info-card">
+                    <h4>SDRRM Evacuation Leadership</h4>
+                    <ul>
+                        <li><strong>Principal/Head:</strong> Dr. Gilbert O. Inocencio</li>
+                        <li><strong>SDRRM Facilitator (JHS):</strong> Aguedo H. Areniego</li>
+                        <li><strong>SDRRM Facilitator (SHS):</strong> John Paul B. Aparato</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Help Modal Overlay -->
+    <div id="help-modal" class="modal-overlay" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Dijkstra Evacuation Pathfinder Guide</h3>
+                <button class="btn-close" onclick="toggleHelpModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <h4>Understanding the 10 Implemented Improvements:</h4>
+                <ol>
+                    <li><strong>Multi-Destination Support:</strong> Can route to the closest exit gate automatically.</li>
+                    <li><strong>Dynamic Priority Queue:</strong> Visually inspects remaining nodes to explore sorted by cost.</li>
+                    <li><strong>Interactive Edge-Weight Slider:</strong> Increase path hazard weights from 1 to 20.</li>
+                    <li><strong>Step explanation Banner:</strong> Text guide showing what happens during each step of node relaxation.</li>
+                    <li><strong>Visual Edge Relaxation Highlights:</strong> Animations highlighting lines actively scanned.</li>
+                    <li><strong>Historical Performance Log:</strong> Tracks previously simulated configurations.</li>
+                    <li><strong>Play Speed Control:</strong> Adjust speed of iterations seamlessly.</li>
+                    <li><strong>Node Congestion Statistics:</strong> Display capacity stats on nodes dynamically.</li>
+                    <li><strong>Active Node Heatmap:</strong> Visually highlights all visited nodes.</li>
+                    <li><strong>Robust Self-Contained Execution:</strong> Pure JavaScript solving, bypassing any C engine dependency.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <footer class="app-footer">
+        <p>&copy; 2026 Eusebio High School Disaster Risk Reduction Management Office (SDRRMO)</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
