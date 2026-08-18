@@ -303,11 +303,12 @@ input[type="range"] {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 400px;
+    min-height: 320px;
 }
 
 svg {
-    max-height: 450px;
+    max-height: 400px;
+    touch-action: manipulation;
 }
 
 /* SVG Graph styling */

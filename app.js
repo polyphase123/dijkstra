@@ -359,18 +359,27 @@ function renderGraph(activePath = [], activeNode = null, relaxingEdge = null) {
         const isBlocked = blockedNodes.has(node.id);
         const isHighlighted = activeNode === node.id || activePath.includes(node.id);
 
-        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        circle.setAttribute('cx', node.x);
-        circle.setAttribute('cy', node.y);
-        circle.setAttribute('r', 16);
-        circle.setAttribute('class', `node-circle ${isSource ? 'source' : ''} ${isTarget ? 'target' : ''} ${isBlocked ? 'blocked' : ''} ${isHighlighted ? 'highlighted-path' : ''}`);
-        circle.onclick = (e) => {
+        // Invisible touch target circle (for easy tapping on mobile)
+        const touchCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        touchCircle.setAttribute('cx', node.x);
+        touchCircle.setAttribute('cy', node.y);
+        touchCircle.setAttribute('r', 28);
+        touchCircle.setAttribute('fill', 'transparent');
+        touchCircle.setAttribute('style', 'cursor: pointer;');
+        touchCircle.onclick = (e) => {
             if (e.shiftKey) {
                 toggleNodeBlockage(node.id);
             } else {
                 handleNodeClick(node.id);
             }
         };
+
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', node.x);
+        circle.setAttribute('cy', node.y);
+        circle.setAttribute('r', 16);
+        circle.setAttribute('class', `node-circle ${isSource ? 'source' : ''} ${isTarget ? 'target' : ''} ${isBlocked ? 'blocked' : ''} ${isHighlighted ? 'highlighted-path' : ''}`);
+        circle.style.pointerEvents = 'none'; // let the touchCircle handle events
 
         const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
         title.textContent = `${node.name}\nClassrooms: ${node.rooms}\nYear: ${node.year}`;
@@ -382,6 +391,7 @@ function renderGraph(activePath = [], activeNode = null, relaxingEdge = null) {
         text.setAttribute('class', `node-label ${isSource ? 'source' : (isTarget ? 'target' : (isBlocked ? 'blocked' : ''))}`);
         text.textContent = node.id;
 
+        nodesGroup.appendChild(touchCircle);
         nodesGroup.appendChild(circle);
         nodesGroup.appendChild(text);
     });
@@ -633,3 +643,4 @@ function toggleHelpModal() {
 
 // Initial Trigger
 calculateRoute();
+toggleHelpModal(); // Display welcoming info popup on app features automatically
