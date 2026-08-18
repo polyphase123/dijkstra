@@ -1,0 +1,9 @@
+{
+  "short_name": "EHS Pathfinder",
+  "name": "EHS Earthquake Evacuation Pathfinder",
+  "icons": [],
+  "start_url": "./",
+  "background_color": "#ffffff",
+  "theme_color": "#0d6efd",
+  "display": "standalone"
+}

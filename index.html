@@ -3,18 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EHS Earthquake Contingency Plan Pathfinder</title>
+    <title>EHS Earthquake Evacuation Pathfinder</title>
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="manifest.json">
 </head>
 <body>
     <header class="app-header">
         <div class="header-container">
             <div class="logo-area">
-                <span class="badge red-pulse">Magnitude 7.2 Contingency</span>
+                <span class="badge red-pulse">Magnitude 7.2 Contingency Plan</span>
+                <span class="badge offline-badge">PWA Offline Enabled</span>
                 <h1>EHS Earthquake Evacuation Pathfinder</h1>
             </div>
-            <p class="subtitle">10-Point Advanced Dijkstra Simulation & Campus Evacuation Router</p>
+            <p class="subtitle">10-Point Advanced Evacuation Simulation, Crowd Density & Bottleneck Solver</p>
         </div>
     </header>
 
@@ -22,21 +24,63 @@
         <!-- Configuration & Controls Panel -->
         <section class="panel controls-panel">
             <div class="panel-header-inline">
-                <h2>1. Simulation Configurations</h2>
-                <button class="btn btn-sm btn-secondary" onclick="toggleHelpModal()">Show Help Guide</button>
+                <h2>1. Routing & Simulation Setup</h2>
+                <div class="top-row-buttons">
+                    <button class="btn btn-sm btn-secondary" onclick="simulateQRCode()">📷 Simulate QR Code Scan (Mock GPS)</button>
+                    <button class="btn btn-sm btn-secondary" id="btn-speak">🔊 Voice Off</button>
+                    <button class="btn btn-sm btn-secondary" onclick="toggleHelpModal()">Show Help Guide</button>
+                </div>
             </div>
             
-            <div class="control-row">
+            <div class="control-grid-3">
                 <div class="control-group">
-                    <label for="src-select">Source Location (Evacuating Building):</label>
+                    <label for="algorithm-select">Pathfinding Algorithm:</label>
+                    <select id="algorithm-select">
+                        <option value="DIJKSTRA">Dijkstra's Algorithm (Standard)</option>
+                        <option value="ASTAR">A* Search (Euclidean Distance Heuristic)</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label for="src-select">Source Location (Starting Point):</label>
                     <select id="src-select"></select>
                 </div>
+
                 <div class="control-group">
-                    <label for="dst-select">Evacuation Target:</label>
+                    <label for="dst-select">Evacuation Destination:</label>
                     <select id="dst-select">
                         <option value="CLOSEST">👉 Closest Exit Gate (Main or Back)</option>
                     </select>
                 </div>
+
+                <div class="control-group">
+                    <label for="floor-select">Starting Floor (Suggestion 5 - vertical layers):</label>
+                    <select id="floor-select">
+                        <option value="1">1st Floor (Ground Level)</option>
+                        <option value="2">2nd Floor (+2 Cost Staircase climb)</option>
+                        <option value="3">3rd Floor (+4 Cost Staircase climb)</option>
+                        <option value="4">4th Floor (+6 Cost Staircase climb)</option>
+                        <option value="5">5th Floor (+8 Cost Staircase climb)</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="hazard-preset">Active Hazard Preset (Suggestion 7):</label>
+                    <select id="hazard-preset">
+                        <option value="NONE">None (Clear Weather Conditions)</option>
+                        <option value="EARTHQUAKE">Earthquake (Damage risk on older structures: VPE I)</option>
+                        <option value="FIRE">Corridor Fire (Indoor corridors heavily weighted)</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="crowd-range">Crowd Size (Suggestion 3 - Density Bottleneck):</label>
+                    <div class="slider-container">
+                        <input type="range" id="crowd-range" min="1" max="100" value="10">
+                        <span id="crowd-val">Low (10%)</span>
+                    </div>
+                </div>
+
                 <div class="control-group">
                     <label for="speed-range">Simulation Speed:</label>
                     <div class="slider-container">
@@ -51,7 +95,7 @@
                 <button class="btn btn-secondary" onclick="presetScenario('evac-ground')">Evacuate to Open Ground</button>
                 <button class="btn btn-secondary" onclick="presetScenario('blockage-main')">Simulate Main Gate Blocked</button>
                 <button class="btn btn-secondary" onclick="presetScenario('heavy-congestion')">Simulate Heavy Corridor Congestion</button>
-                <button class="btn btn-outline-danger" onclick="clearBlockages()">Clear All Blockages & Weights</button>
+                <button class="btn btn-outline-danger" onclick="clearBlockages()">Clear All Blocks & Weights</button>
             </div>
         </section>
 
@@ -75,14 +119,14 @@
                     </svg>
                 </div>
                 <div class="graph-instructions">
-                    <p>💡 <strong>Interactivity:</strong> Tap nodes to set Start/Target. Click paths to increase weight (adds congestion) or toggle blocked states.</p>
+                    <p>💡 <strong>Interactivity:</strong> Tap nodes to set Start/Target. Click paths to toggle blockages. Shift-click node to mark structural damage.</p>
                 </div>
             </section>
 
             <!-- Dijkstra Table Card -->
             <section class="card table-card">
                 <div class="card-header">
-                    <h3>Dijkstra Solver Engine</h3>
+                    <h3>Solver Execution State</h3>
                     <div class="solver-controls">
                         <button id="btn-prev" class="btn btn-sm btn-icon" disabled>◀</button>
                         <span id="step-label">Step 0 / 0</span>
@@ -93,7 +137,7 @@
 
                 <!-- Explanation Banner -->
                 <div class="explanation-banner" id="step-explanation">
-                    Initializing Dijkstra algorithm. Select starting node.
+                    Initializing solver engine. Select start node to begin.
                 </div>
 
                 <div class="table-wrapper">
@@ -101,7 +145,7 @@
                         <thead>
                             <tr>
                                 <th>Node</th>
-                                <th>Tentative Cost</th>
+                                <th>Tentative Cost (f = g + h)</th>
                                 <th>Previous Node</th>
                             </tr>
                         </thead>
@@ -113,7 +157,7 @@
 
                 <!-- Priority Queue Visualization -->
                 <div class="queue-container">
-                    <h4>Min-Priority Queue Status (Unvisited Nodes)</h4>
+                    <h4 id="queue-header">Min-Priority Queue (Unvisited Nodes)</h4>
                     <div id="queue-state" class="queue-badge-container">
                         <!-- Badges populate here -->
                     </div>
@@ -121,16 +165,42 @@
 
                 <div class="path-details">
                     <p><strong>Computed Safe Route:</strong> <span id="path-result" class="path-highlight">-</span></p>
-                    <p><strong>Total Cumulative Cost (Hazard Weight):</strong> <span id="cost-result">-</span></p>
+                    <p><strong>Total Cumulative Cost (g):</strong> <span id="cost-result">-</span></p>
                 </div>
             </section>
         </div>
 
-        <!-- Path History and Interactive Custom Edges Weight Editor -->
-        <div class="additional-controls-grid">
+        <!-- Analytics and Configuration Import/Export -->
+        <div class="workspace-grid">
+            <!-- Analytics Panel (Suggestion 10) -->
+            <section class="panel analytics-panel">
+                <div class="panel-header-inline">
+                    <h3>DRRM Evacuation Analytics Report</h3>
+                    <button class="btn btn-sm btn-primary" onclick="window.print()">Print Drill Report</button>
+                </div>
+                <div class="analytics-grid">
+                    <div class="analytics-stat">
+                        <div class="stat-value" id="stat-efficiency">Excellent (100%)</div>
+                        <div class="stat-label">Route Safety Rating</div>
+                    </div>
+                    <div class="analytics-stat">
+                        <div class="stat-value" id="stat-bottlenecks">0</div>
+                        <div class="stat-label">Active Bottlenecks</div>
+                    </div>
+                    <div class="analytics-stat">
+                        <div class="stat-value" id="stat-congested-edges">0</div>
+                        <div class="stat-label">Congested Path Sections</div>
+                    </div>
+                </div>
+                <div class="stat-details" id="stat-summary-text" style="font-size:0.8rem; color:var(--text-secondary); margin-top: 1rem;">
+                    Evacuation paths are clear. Estimated clearance times are nominal.
+                </div>
+            </section>
+
+            <!-- Edge Weight Editor & Import/Export -->
             <section class="panel editor-panel">
-                <h3>Edge Weight / Congestion Editor</h3>
-                <p class="subtitle">Select an edge below to dynamically adjust its hazard traversal cost:</p>
+                <h3>Campus Config Editor (JSON Support)</h3>
+                <p class="subtitle">Select connection to customize or export config details:</p>
                 <div class="editor-row">
                     <select id="edge-editor-select"></select>
                     <div class="slider-container flex-grow">
@@ -138,17 +208,23 @@
                         <span id="edge-weight-val">1</span>
                     </div>
                 </div>
-            </section>
-
-            <section class="panel log-panel">
-                <h3>Route Performance Log</h3>
-                <div class="log-wrapper" id="history-log">
-                    <div class="empty-log">No routes saved yet. Run simulation to log.</div>
+                <div class="scenario-buttons" style="margin-top: 1rem;">
+                    <button class="btn btn-sm btn-secondary" onclick="exportConfig()">📥 Export Campus JSON</button>
+                    <button class="btn btn-sm btn-secondary" onclick="document.getElementById('import-file').click()">📤 Import Campus JSON</button>
+                    <input type="file" id="import-file" style="display:none;" onchange="importConfig(event)">
                 </div>
             </section>
         </div>
 
-        <!-- Campus Contingency Plan Information -->
+        <!-- Performance Logs -->
+        <section class="panel log-panel">
+            <h3>Route Performance Log</h3>
+            <div class="log-wrapper" id="history-log">
+                <div class="empty-log">No routes saved yet. Run simulation to log.</div>
+            </div>
+        </section>
+
+        <!-- EHS Baseline Info -->
         <section class="panel info-panel">
             <h2>Eusebio High School Baseline Data (CY 2023)</h2>
             <div class="info-grid">
@@ -176,22 +252,22 @@
     <div id="help-modal" class="modal-overlay" style="display:none;">
         <div class="modal-content">
             <div class="modal-header">
-                <h3>Dijkstra Evacuation Pathfinder Guide</h3>
+                <h3>Evacuation Pathfinder Guide</h3>
                 <button class="btn-close" onclick="toggleHelpModal()">&times;</button>
             </div>
             <div class="modal-body">
                 <h4>Understanding the 10 Implemented Improvements:</h4>
                 <ol>
-                    <li><strong>Multi-Destination Support:</strong> Can route to the closest exit gate automatically.</li>
-                    <li><strong>Dynamic Priority Queue:</strong> Visually inspects remaining nodes to explore sorted by cost.</li>
-                    <li><strong>Interactive Edge-Weight Slider:</strong> Increase path hazard weights from 1 to 20.</li>
-                    <li><strong>Step explanation Banner:</strong> Text guide showing what happens during each step of node relaxation.</li>
-                    <li><strong>Visual Edge Relaxation Highlights:</strong> Animations highlighting lines actively scanned.</li>
-                    <li><strong>Historical Performance Log:</strong> Tracks previously simulated configurations.</li>
-                    <li><strong>Play Speed Control:</strong> Adjust speed of iterations seamlessly.</li>
-                    <li><strong>Node Congestion Statistics:</strong> Display capacity stats on nodes dynamically.</li>
-                    <li><strong>Active Node Heatmap:</strong> Visually highlights all visited nodes.</li>
-                    <li><strong>Robust Self-Contained Execution:</strong> Pure JavaScript solving, bypassing any C engine dependency.</li>
+                    <li><strong>Dynamic Mid-Route Blocking</strong>: Toggle blockages on-the-fly during active simulation runs.</li>
+                    <li><strong>A* Heuristic Search</strong>: Compare Dijkstra with A* Search which uses coordinate distances as heuristics.</li>
+                    <li><strong>Crowd Density Bottlenecks</strong>: Increase evacuee counts to apply hazard penalties near high-capacity hubs.</li>
+                    <li><strong>PWA Service Cache</strong>: Instantly cache app shells for 100% offline functionality.</li>
+                    <li><strong>Staircase climb simulation</strong>: Selecting higher floors automatically appends vertical travel weights.</li>
+                    <li><strong>Mock QR GPS initializer</strong>: Randomly mock starting locations.</li>
+                    <li><strong>Active Hazard Presets</strong>: Earthquake structural risks or corridor fires dynamically adjust parameters.</li>
+                    <li><strong>JSON Export/Import</strong>: Download your campus configs or load custom campus profiles.</li>
+                    <li><strong>Voice Guided Audio Alerts</strong>: Text-to-speech routing announcements.</li>
+                    <li><strong>Analytics & Drill Printing</strong>: Inspect active congestion counts and print full safety drill logs.</li>
                 </ol>
             </div>
         </div>
@@ -201,6 +277,16 @@
         <p>&copy; 2026 Eusebio High School Disaster Risk Reduction Management Office (SDRRMO)</p>
     </footer>
 
+    <script>
+        // Register PWA service worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').then(() => {
+                console.log('Service Worker Registered');
+            }).catch(err => {
+                console.error('Service Worker Registration Failed', err);
+            });
+        }
+    </script>
     <script src="app.js"></script>
 </body>
 </html>
