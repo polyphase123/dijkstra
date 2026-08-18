@@ -6,14 +6,12 @@
     <title>EHS Classroom-Level Evacuation Pathfinder</title>
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="manifest" href="manifest.json">
 </head>
 <body>
     <header class="app-header">
         <div class="header-container">
             <div class="logo-area">
                 <span class="badge red-pulse">Magnitude 7.2 Contingency Plan</span>
-                <span class="badge offline-badge">PWA Offline Enabled</span>
                 <h1>EHS Classroom-Level Evacuation Pathfinder</h1>
             </div>
             <p class="subtitle">Extensive 105-Classroom Routing, Density & Staircase Bottleneck Simulator</p>
@@ -283,16 +281,6 @@
         <p>&copy; 2026 Eusebio High School Disaster Risk Reduction Management Office (SDRRMO)</p>
     </footer>
 
-    <script>
-        // Register PWA service worker
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('sw.js').then(() => {
-                console.log('Service Worker Registered');
-            }).catch(err => {
-                console.error('Service Worker Registration Failed', err);
-            });
-        }
-    </script>
     <script src="app.js"></script>
 </body>
 </html>

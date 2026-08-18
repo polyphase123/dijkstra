@@ -22,8 +22,6 @@ const ALLOWED_FILES = [
     '/index.html',
     '/style.css',
     '/app.js',
-    '/sw.js',
-    '/manifest.json',
     '/CP-FOR-EARTHQUAKE.pdf'
 ];
 
